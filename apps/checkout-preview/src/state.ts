@@ -62,7 +62,7 @@ export const GATEWAY_CATALOG: GatewayConfig[] = [
   { id: 'stripe-express', label: 'Stripe Express',        description: 'Apple Pay, Google Pay & Link via Stripe',   isExpress: true,  isOffline: false, enabled: true },
   { id: 'stripe',         label: 'Stripe',                description: 'Card payments via Stripe Elements',         isExpress: false, isOffline: false, enabled: false },
   { id: 'paypal',         label: 'PayPal',                description: 'Smart Buttons & redirectless checkout',     isExpress: false, isOffline: false, enabled: false },
-  { id: 'authorizenet',   label: 'Authorize.Net',         description: 'Accept.js card tokenization',               isExpress: false, isOffline: false, enabled: false },
+  { id: 'authorize_net_cim_credit_card', label: 'Authorize.Net',         description: 'Accept.js card tokenization',               isExpress: false, isOffline: false, enabled: false },
   { id: 'bacs',           label: 'Direct Bank Transfer',  description: 'Make your payment directly into our bank account. Please use your Order ID as the payment reference. Your order will not be shipped until the funds have cleared in our account.',           isExpress: false, isOffline: true,  enabled: false },
   { id: 'cheque',         label: 'Check Payment',         description: 'Please send a check to Store Name, Store Street, Store Town, Store State / County, Store Postcode.',     isExpress: false, isOffline: true,  enabled: false },
   { id: 'cod',            label: 'Cash on Delivery',      description: 'Pay with cash upon delivery.',               isExpress: false, isOffline: true,  enabled: true },

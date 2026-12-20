@@ -69,7 +69,7 @@ describe('shared checkout fixtures', () => {
   });
 
   it('runs every fixture', () => {
-    expect(fixtures).toHaveLength(53);
+    expect(fixtures).toHaveLength(63);
   });
 
   it.each(fixtures)('%s', async (_slug, fixture) => {

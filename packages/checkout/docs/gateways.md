@@ -353,10 +353,13 @@ const client = new CoCart('https://your-store.com').use(createCheckout({
 
 ## Authorize.Net
 
+`createAuthorizeNetGateway()` is for the **WooCommerce Authorize.Net Gateway (CIM)** plugin (gateway ID `authorize_net_cim_credit_card`). The plugin reads a **payment nonce**: the card, exchanged by Authorize.Net's Accept.js for a one-time code in the customer's browser. It is not a WordPress nonce. It works once, for 15 minutes, so get it when the customer pays, and get a new one after a declined card.
+
 > [!IMPORTANT]
 > **What you still need to do yourself:**
 >
 > - Load `Accept.js` via a `<script>` tag from Authorize.Net's CDN
+> - Get the store's API Login ID and Public Client Key from the store owner (the Transaction Key is secret: never put it in a frontend)
 > - Build your own card input fields — never send raw card numbers to your server
 > - Collect `cardNumber`, `month`, `year`, and `cardCode` from those fields at submit time, not at setup time
 
@@ -373,6 +376,8 @@ Load Accept.js in your HTML:
 <script src="https://js.authorize.net/v1/Accept.js" charset="utf-8"></script>
 ```
 
+Use the script and the keys of the environment the gateway is set to, on a page served over HTTPS.
+
 Set up the CoCart client once on page load (no card data here yet):
 
 ```ts
@@ -382,7 +387,7 @@ import { createCheckout } from '@cocartheadless/checkout';
 const client = new CoCart('https://your-store.com').use(createCheckout());
 ```
 
-Then on form submit, register the gateway with the live card values and call `submit()`:
+Then on form submit, register the gateway with the live card values and call `submit()`. Only the nonce and the card's last four digits, type and expiry go to the store:
 
 ```ts
 import { createAuthorizeNetGateway } from '@cocartheadless/checkout';
@@ -415,7 +420,7 @@ async function handleSubmit() {
   // Register the gateway (replaces any previous one with the same id).
   client.checkout.registerGateway(gateway);
 
-  const { result } = await client.checkout.submit({ gatewayId: 'authorizenet' });
+  const { result } = await client.checkout.submit({ gatewayId: 'authorize_net_cim_credit_card' });
   if (result.isFailed) {
     showError(result.message);
   } else if (result.redirectUrl) {
@@ -459,8 +464,12 @@ const client = new CoCart('https://your-store.com').use(createCheckout({
                 reject(new Error(response.messages.message[0]?.text));
               } else {
                 resolve({
-                  data_descriptor: response.opaqueData.dataDescriptor,
-                  data_value: response.opaqueData.dataValue,
+                  'wc-authorize-net-cim-credit-card-payment-nonce': response.opaqueData.dataValue,
+                  'wc-authorize-net-cim-credit-card-payment-descriptor': response.opaqueData.dataDescriptor,
+                  // Accept.js doesn't return these, and the plugin needs them to save the card.
+                  'wc-authorize-net-cim-credit-card-last-four': cardData.cardNumber.slice(-4),
+                  'wc-authorize-net-cim-credit-card-card-type': 'visa', // worked out from the card number
+                  'wc-authorize-net-cim-credit-card-expiry': `${cardData.month}/${cardData.year}`, // MM/YY
                 });
               }
             },
@@ -475,13 +484,30 @@ const client = new CoCart('https://your-store.com').use(createCheckout({
 Then on form submit:
 
 ```ts
-const { result } = await client.checkout.submit({ gatewayId: 'authorizenet' });
+const { result } = await client.checkout.submit({ gatewayId: 'authorize_net_cim_credit_card' });
 
 if (result.isFailed) {
   showError(result.message);
 } else if (result.redirectUrl) {
   window.location.href = result.redirectUrl; // the off-site step, or the order-received page
 }
+```
+
+### Authorize.Net: the Payment Gateway for Authorize.net for WooCommerce plugin
+
+This is another plugin (gateway ID `easyauthnet_authorizenet`), with its own keys. Get the nonce from Accept.js in the same way, then place the order with it:
+
+```ts
+const result = await client.checkout.placeOrder({
+  ...address,
+  payment_method: 'easyauthnet_authorizenet',
+  payment_data: {
+    easyauthnet_authorizenet_token: response.opaqueData.dataValue,
+    easyauthnet_authorizenet_card_last4: '1111',
+    easyauthnet_authorizenet_card_type: 'visa',
+    easyauthnet_authorizenet_card_expiry: '12/30', // MM/YY
+  },
+});
 ```
 
 ---
@@ -600,7 +626,7 @@ const client = new CoCart('https://your-store.com').use(createCheckout({
   gatewayAdapters: [
     createStripeGateway({ stripe, elements }),
     createPayPalGateway({ createOrder, onApprove }),
-    createAuthorizeNetGateway({ dispatchData, clientKey, apiLoginID }),
+    createAuthorizeNetGateway({ dispatchData, clientKey, apiLoginID, cardData }),
   ],
 }));
 ```

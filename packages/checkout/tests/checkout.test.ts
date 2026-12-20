@@ -112,12 +112,12 @@ describe('@cocartheadless/checkout', () => {
     const stripe = createStripeGateway({ tokenize: async () => ({ payment_intent_id: 'pi_123' }) });
     const woopayments = createWooPaymentsGateway({ tokenize: async () => ({ payment_intent_id: 'pi_123' }) });
     const paypal = createPayPalGateway({ tokenize: async () => ({ order_id: 'po_123' }) });
-    const authorizenet = createAuthorizeNetGateway({ tokenize: async () => ({ data_descriptor: 'COMMON.ACCEPT.INAPP.PAYMENT', data_value: 'opaque' }) });
+    const authorizenet = createAuthorizeNetGateway({ tokenize: async () => ({ 'wc-authorize-net-cim-credit-card-payment-nonce': 'nonce' }) });
 
     expect(stripe.id).toBe('stripe');
     expect(woopayments.id).toBe('woocommerce_payments');
     expect(paypal.id).toBe('paypal');
-    expect(authorizenet.id).toBe('authorizenet');
+    expect(authorizenet.id).toBe('authorize_net_cim_credit_card');
   });
 
   it('pre-wired stripe gateway tokenizes via createPaymentMethod and sends it as wc-stripe-payment-method, no requires_action retry when payment succeeds outright', async () => {
@@ -543,9 +543,10 @@ describe('@cocartheadless/checkout', () => {
     expect(result.paymentData).toEqual({ order_id: 'PAYPAL_ORDER_123', payer_id: undefined });
   });
 
-  it('pre-wired authorizenet gateway calls dispatchData during tokenize', async () => {
+  it('pre-wired authorizenet gateway calls dispatchData and sends the keys the plugin reads', async () => {
+    const cardData = { cardNumber: '4111 1111 1111 1111', month: '12', year: '2030', cardCode: '123' };
     const dispatchData = vi.fn().mockResolvedValue({
-      opaqueData: { dataDescriptor: 'COMMON.ACCEPT.INAPP.PAYMENT', dataValue: 'opaque_token_abc' },
+      opaqueData: { dataDescriptor: 'COMMON.ACCEPT.INAPP.PAYMENT', dataValue: 'nonce_abc' },
     });
 
     const client = new CoCart('https://store.com').use(createCheckout({
@@ -556,23 +557,54 @@ describe('@cocartheadless/checkout', () => {
           dispatchData,
           clientKey: 'pub_client_key',
           apiLoginID: 'api_login_id',
+          cardData,
         }),
       ],
     }));
 
-    vi.spyOn(client, 'requestRaw')
+    const requestRaw = vi.spyOn(client, 'requestRaw')
       .mockResolvedValueOnce({ toObject: () => ({}) } as never)
       .mockResolvedValueOnce({ toObject: () => ({ object: 'order', result: { code: 'order_placed', action: null } }) } as never);
 
-    const result = await client.checkout.submit({ gatewayId: 'authorizenet' });
+    const result = await client.checkout.submit({ gatewayId: 'authorize_net_cim_credit_card' });
 
     expect(dispatchData).toHaveBeenCalledWith(
       { clientKey: 'pub_client_key', apiLoginID: 'api_login_id' },
-      {},
+      cardData,
     );
     expect(result.paymentData).toEqual({
-      data_descriptor: 'COMMON.ACCEPT.INAPP.PAYMENT',
-      data_value: 'opaque_token_abc',
+      'wc-authorize-net-cim-credit-card-payment-nonce': 'nonce_abc',
+      'wc-authorize-net-cim-credit-card-payment-descriptor': 'COMMON.ACCEPT.INAPP.PAYMENT',
+      'wc-authorize-net-cim-credit-card-last-four': '1111',
+      'wc-authorize-net-cim-credit-card-card-type': 'visa',
+      'wc-authorize-net-cim-credit-card-expiry': '12/30',
+    });
+    // The card number and CVC never go to the store.
+    expect(JSON.stringify(requestRaw.mock.calls)).not.toMatch(/4111|123"/);
+  });
+
+  it.each([
+    ['5555555555554444', 'mastercard'],
+    ['2223003122003222', 'mastercard'],
+    ['378282246310005', 'amex'],
+    ['6011111111111117', 'discover'],
+    ['30569309025904', 'dinersclub'],
+    ['3530111333300000', 'jcb'],
+    ['6759649826438453', 'maestro'],
+    ['9999999999999999', ''],
+  ])('names the card type of %s as the Authorize.Net plugin does: %s', async (cardNumber, type) => {
+    const gateway = createAuthorizeNetGateway({
+      dispatchData: async () => ({ opaqueData: { dataDescriptor: 'COMMON.ACCEPT.INAPP.PAYMENT', dataValue: 'nonce' } }),
+      clientKey: 'key',
+      apiLoginID: 'login',
+      cardData: { cardNumber, month: '1', year: '29', cardCode: '123' },
+    });
+
+    const data = await gateway.tokenize!({} as never);
+
+    expect(data).toMatchObject({
+      'wc-authorize-net-cim-credit-card-card-type': type,
+      'wc-authorize-net-cim-credit-card-expiry': '01/29',
     });
   });
 
@@ -1212,12 +1244,12 @@ describe('placeOrder() when the answer is lost', () => {
 
   it('keeps an error the store answered with as it is', async () => {
     const client = new CoCart('https://store.com').use(createCheckout());
-    vi.spyOn(client, 'requestRaw').mockRejectedValue(new CoCartError('Cannot checkout with empty cart.', 400, 'cocart_cant_checkout_empty_cart'));
+    vi.spyOn(client, 'requestRaw').mockRejectedValue(new CoCartError('Cannot checkout with empty cart.', 409, 'cocart_cart_empty'));
 
     const error = await client.checkout.placeOrder(order).catch((e: unknown) => e);
 
     expect(error).not.toBeInstanceOf(CheckoutOutcomeUnknownError);
-    expect((error as CoCartError).errorCode).toBe('cocart_cant_checkout_empty_cart');
+    expect((error as CoCartError).errorCode).toBe('cocart_cart_empty');
   });
 
   it('asks GET /checkout/status with the checkout_id', async () => {

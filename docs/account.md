@@ -432,6 +432,73 @@ if (result.isComplete) {
 
 ---
 
+## Saved Payment Methods
+
+The payment methods a customer has saved, for every gateway, managed without placing an order. The customer must be signed in: anyone else gets `401 cocart_rest_authentication_required`.
+
+```ts
+const methods = (await client.account().getPaymentMethods()).toObject(); // a list, empty when there are none
+
+for (const method of methods) {
+  method.id;                   // 42
+  method.payment_method;       // 'stripe'
+  method.payment_method_title; // 'Credit card'
+  method.label;                // 'Visa ending in 4242 (expires 12/30)'
+  method.type;                 // 'CC'
+  method.expires;              // '12/2030', or null
+  method.is_default;
+  method.allowed_actions;      // ['set_default', 'delete']: what the customer can do with it now
+}
+
+await client.account().setDefaultPaymentMethod(42); // result.code 'default_payment_method_set'
+await client.account().deletePaymentMethod(42);     // result.code 'payment_method_deleted'
+```
+
+Both return the payment method, with what happened in `result`. Show the customer `result.message`: when a subscription moves to another payment method, it says so.
+
+### Adding a Payment Method
+
+Send the gateway's ID and the same `payment_data` as at checkout. Only offer it for gateways with `supports.add_payment_method` in the checkout package's [`getPaymentMethods()`](../packages/checkout/docs/checkout-flow.md#get-payment-methods); it is always `false` for a guest.
+
+```ts
+// From stripe.createPaymentMethod() (Elements in `mode: 'setup'`: nothing is charged)
+const result = await client.account().addPaymentMethod({
+  payment_method: 'stripe',
+  payment_data: { 'wc-stripe-payment-method': paymentMethod.id },
+  is_default: true, // optional
+});
+
+if (result.isComplete) {
+  // code 'payment_method_added'
+  const method = result.response.toObject() as SavedPaymentMethodAdded;
+  console.log(result.paymentMethodId, method.label); // 42, 'Visa ending in 4242 (expires 12/30)'
+} else if (result.needsConfirmation) {
+  // 3D Secure: confirm it, then call again with the same input to finish.
+  const { error } = await stripe.handleNextAction({ clientSecret: result.clientSecret! });
+} else if (result.needsRedirect) {
+  window.location.href = result.redirectUrl!; // call again with the same input when the customer is back
+} else if (result.isPending) {
+  // Not confirmed yet: getPaymentMethods() shows it once it is.
+} else {
+  showError(result.message); // a declined card is a failed result, not an exception
+}
+```
+
+- `is_default` in the response says whether it is the default: the customer's first always is, and some gateways make every new one the default.
+- The keys differ for each gateway. For Authorize.Net, see [Gateways → Authorize.Net](../packages/checkout/docs/gateways.md#authorizenet).
+- Wait 20 seconds between two, whether or not the first was saved. Sending the same request again after 3D Secure doesn't count.
+
+| Code (thrown) | Meaning |
+|---|---|
+| `cocart_invalid_payment_method` | The gateway isn't available (`400`) |
+| `cocart_add_payment_method_unsupported` | The gateway only saves payment methods at checkout, if at all (`400`) |
+| `cocart_payment_method_not_found` | No such saved payment method for this customer (`404`) |
+| `cocart_payment_method_cannot_be_deleted` | It is in use, e.g. by a subscription (`409`) |
+| `cocart_payment_in_progress` | Another one is still being added (`409`) |
+| `cocart_rate_limit_exceeded` | Too soon after the last one; `data.retry_after` in the response gives the seconds to wait (`429`) |
+
+---
+
 ## Order Withdrawal
 
 Submits a right-of-withdrawal request (WooCommerce's order withdrawal feature, WooCommerce 11.1+). No login needed; the response is the same whether or not the order matched, with `withdrawal_requested` in `result` and the email the acknowledgement went to:

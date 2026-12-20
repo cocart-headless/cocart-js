@@ -2,6 +2,7 @@ import { Endpoint } from './endpoint.js';
 import type { Response } from '../response.js';
 import { CheckoutResult, toPaymentDataPairs } from '../checkout-result.js';
 import type {
+  AccountAddPaymentMethodInput,
   AccountAddressUpdateInput,
   AccountCancelOrderResult,
   AccountChangePasswordInput,
@@ -20,6 +21,8 @@ import type {
   OrderWithdrawalInput,
   RegisterCustomerInput,
   RegisteredCustomer,
+  SavedPaymentMethods,
+  SavedPaymentMethodUpdate,
   Subscription,
   SubscriptionList,
   SubscriptionUpdate,
@@ -285,6 +288,59 @@ export class Account extends Endpoint {
   private async subscriptionAction<T = SubscriptionUpdate>(id: number, action: string, body?: Record<string, unknown>): Promise<Response<T>> {
     try {
       return (await this.client.requestRaw('POST', `${ROUTE_BASE}/subscriptions/${id}/${action}`, undefined, body ?? null)) as Response<T>;
+    } catch (e) {
+      this.handleNoRoute(e);
+    }
+  }
+
+  // --- Saved payment methods (CoCart Plus) ---
+
+  /** The customer's saved payment methods, for every gateway, as a list. */
+  async getPaymentMethods(): Promise<Response<SavedPaymentMethods>> {
+    try {
+      return (await this.client.requestRaw('GET', `${ROUTE_BASE}/payment-methods`)) as Response<SavedPaymentMethods>;
+    } catch (e) {
+      this.handleNoRoute(e);
+    }
+  }
+
+  /**
+   * Save a payment method to the customer's account without an order, from the `payment_data` the
+   * gateway takes at checkout. The gateway must support it (`supports.add_payment_method` in the
+   * checkout package's `getPaymentMethods()`).
+   *
+   * Returns a `CheckoutResult` as checkout does: `isComplete` once saved (`payment_method_added`,
+   * with `paymentMethodId`); on `needsConfirmation`, confirm `clientSecret` with the gateway's SDK
+   * and call again with the same input; on `needsRedirect`, send the customer to `redirectUrl`, and
+   * call again with the same input when they come back. A declined card is a failed result, not an
+   * exception. Adding another too soon is `429 cocart_rate_limit_exceeded`.
+   */
+  async addPaymentMethod(data: AccountAddPaymentMethodInput): Promise<CheckoutResult> {
+    const body: Record<string, unknown> = { ...data };
+    if (data.payment_data !== undefined) body.payment_data = toPaymentDataPairs(data.payment_data);
+    try {
+      return CheckoutResult.fromResponse(await this.client.requestRaw('POST', `${ROUTE_BASE}/payment-methods`, undefined, body));
+    } catch (e) {
+      this.handleNoRoute(e);
+    }
+  }
+
+  /**
+   * Delete a saved payment method. Returns it as it was, with `payment_method_deleted` in `result`.
+   * One a subscription still needs is `409 cocart_payment_method_cannot_be_deleted`.
+   */
+  async deletePaymentMethod(id: number): Promise<Response<SavedPaymentMethodUpdate>> {
+    try {
+      return (await this.client.requestRaw('DELETE', `${ROUTE_BASE}/payment-methods/${id}`)) as Response<SavedPaymentMethodUpdate>;
+    } catch (e) {
+      this.handleNoRoute(e);
+    }
+  }
+
+  /** Make a saved payment method the customer's default. Returns it, with `default_payment_method_set` in `result`. */
+  async setDefaultPaymentMethod(id: number): Promise<Response<SavedPaymentMethodUpdate>> {
+    try {
+      return (await this.client.requestRaw('POST', `${ROUTE_BASE}/payment-methods/${id}/default`, undefined, null)) as Response<SavedPaymentMethodUpdate>;
     } catch (e) {
       this.handleNoRoute(e);
     }

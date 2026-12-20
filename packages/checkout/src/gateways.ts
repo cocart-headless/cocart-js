@@ -235,22 +235,47 @@ export function createPayPalGateway(options: PayPalGatewayOptions): CheckoutGate
   };
 }
 
+/** The card's type, as the Authorize.Net plugin names it, from its number. */
+function cardType(number: string): string {
+  const types: Array<[string, RegExp]> = [
+    ['visa', /^4/],
+    ['mastercard', /^(5[1-5]|2(22[1-9]|2[3-9]|[3-6]|7[01]|720))/],
+    ['amex', /^3[47]/],
+    ['discover', /^(6011|64[4-9]|65)/],
+    ['dinersclub', /^3(0[0-5]|[689])/],
+    ['jcb', /^35/],
+    ['maestro', /^(5[06-9]|6)/],
+  ];
+  return types.find(([, pattern]) => pattern.test(number))?.[0] ?? '';
+}
+
+/**
+ * Authorize.Net through Accept.js, for the WooCommerce Authorize.Net Gateway (CIM) plugin
+ * (`authorize_net_cim_credit_card`). The plugin reads the payment nonce with the card's last four
+ * digits, type and expiry, which Accept.js doesn't return, so they come from `cardData`.
+ */
 export function createAuthorizeNetGateway(options: AuthorizeNetGatewayOptions): CheckoutGatewayAdapter {
   const tokenize: CheckoutGatewayAdapter['tokenize'] = options.dispatchData
     ? async () => {
         const result = await options.dispatchData!(
           { clientKey: options.clientKey!, apiLoginID: options.apiLoginID! },
-          options.cardData ?? {},
+          options.cardData!,
         );
+        const { cardNumber = '', month = '', year = '' } = options.cardData!;
+        const digits = cardNumber.replace(/\D/g, '');
+        const prefix = 'wc-authorize-net-cim-credit-card-';
         return {
-          data_descriptor: result.opaqueData.dataDescriptor,
-          data_value: result.opaqueData.dataValue,
+          [`${prefix}payment-nonce`]: result.opaqueData.dataValue,
+          [`${prefix}payment-descriptor`]: result.opaqueData.dataDescriptor,
+          [`${prefix}last-four`]: digits.slice(-4),
+          [`${prefix}card-type`]: cardType(digits),
+          [`${prefix}expiry`]: `${month.padStart(2, '0')}/${year.slice(-2)}`,
         };
       }
     : options.tokenize;
 
   return {
-    id: 'authorizenet',
+    id: 'authorize_net_cim_credit_card',
     provider: 'authorizenet',
     label: options.label ?? 'Authorize.Net',
     description: options.description ?? 'Accept.js based tokenization for card payments.',

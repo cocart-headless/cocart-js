@@ -58,12 +58,13 @@ export type {
   AccountOrderDetail, AccountDownload, AccountUpdateInput, AccountChangePasswordInput, AccountOrdersParams,
   RegisterCustomerInput, RegisteredCustomer,
   AccountAddressUpdateInput, AccountCancelOrderResult, AccountSubscriptionPaymentMethodInput, AccountSubscriptionPaymentMethodResult, OrderWithdrawalInput,
+  AccountPaymentMethod, AccountAddPaymentMethodInput,
   AccountSubscriptionsParams, DocumentParams,
   ProductShippingRatesParams, ProductReviewInput, RateLimitInfo,
   // CoCart Plus 2.0 documents
   CoCartPlusSchemas, CoCartPlusCheckoutSchemas, DocumentResult,
   Order, OrderList, OrderUpdate, OrderPayment, Subscription, SubscriptionList, SubscriptionUpdate,
-  SubscriptionPaymentMethodChange, Downloads, MiniCart, CartCoupons, ProductShippingRates,
+  SubscriptionPaymentMethodChange, SavedPaymentMethods, SavedPaymentMethodUpdate, SavedPaymentMethodAdded, Downloads, MiniCart, CartCoupons, ProductShippingRates,
   EmailChange, EmailVerification, OrderWithdrawal,
 } from './cocart.types.js';
 

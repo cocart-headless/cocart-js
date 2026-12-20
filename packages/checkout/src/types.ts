@@ -319,7 +319,10 @@ export type ConfirmOrderPaymentResponse = Schemas['PaymentConfirmation'];
 
 /** Options for `getCheckout()` and `getOrderReceived()`. */
 export interface CheckoutParams {
-  /** Show prices in this currency (multi-currency stores). `getCheckout()` only. */
+  /**
+   * Show prices in this currency. Only the store's own is accepted, unless a plugin on the store adds
+   * others; any other is `400 cocart_invalid_currency`. `getCheckout()` only.
+   */
   currency?: string;
   /** Amounts formatted for display (`"$18.00"`) instead of minor units (`"1800"`). */
   formatted?: boolean;
@@ -793,12 +796,13 @@ export type PayPalGatewayOptions =
     };
 
 /**
- * Options for `createAuthorizeNetGateway`.
+ * Options for `createAuthorizeNetGateway` (the WooCommerce Authorize.Net Gateway (CIM) plugin).
  *
  * **Pre-wired path** — pass `dispatchData` (wrapping `Accept.dispatchData`) along with
- * `clientKey` and `apiLoginID`. `tokenize` calls it and returns the opaque token automatically.
+ * `clientKey`, `apiLoginID` and the card. `tokenize` calls it, and returns the payment nonce with
+ * the card details the plugin reads.
  *
- * **Manual path** — provide a custom `tokenize` callback for full control.
+ * **Manual path** — provide a custom `tokenize` callback that returns the keys the plugin reads.
  */
 export type AuthorizeNetGatewayOptions =
   | {
@@ -810,7 +814,8 @@ export type AuthorizeNetGatewayOptions =
       ) => Promise<{ opaqueData: { dataDescriptor: string; dataValue: string } }>;
       clientKey: string;
       apiLoginID: string;
-      cardData?: Record<string, string>;
+      /** The card: `cardNumber`, `month`, `year` and `cardCode`. Only its last four digits, type and expiry go to the store. */
+      cardData: Record<string, string>;
       tokenize?: never;
     }
   | {
@@ -821,8 +826,11 @@ export type AuthorizeNetGatewayOptions =
       apiLoginID?: never;
       cardData?: never;
       tokenize: (context: CheckoutGatewayTokenizeContext) => Promise<{
-        data_descriptor?: string;
-        data_value?: string;
+        'wc-authorize-net-cim-credit-card-payment-nonce'?: string;
+        'wc-authorize-net-cim-credit-card-payment-descriptor'?: string;
+        'wc-authorize-net-cim-credit-card-last-four'?: string;
+        'wc-authorize-net-cim-credit-card-card-type'?: string;
+        'wc-authorize-net-cim-credit-card-expiry'?: string;
         [key: string]: unknown;
       }>;
     };

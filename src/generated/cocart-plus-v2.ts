@@ -583,6 +583,11 @@ export interface paths {
             };
             requestBody: {
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "summer10"
+                     *     }
+                     */
                     "application/json": {
                         /** @description Coupon code to apply to the cart. */
                         code: string;
@@ -1001,6 +1006,13 @@ export interface paths {
             };
             requestBody: {
                 content: {
+                    /**
+                     * @example {
+                     *       "name": "Gift wrapping",
+                     *       "amount": "5.00",
+                     *       "taxable": false
+                     *     }
+                     */
                     "application/json": {
                         /** @description Name of the fee. */
                         name: string;
@@ -1560,6 +1572,12 @@ export interface paths {
             };
             requestBody: {
                 content: {
+                    /**
+                     * @example {
+                     *       "package_id": "0",
+                     *       "rate_id": "flat_rate:1"
+                     *     }
+                     */
                     "application/json": {
                         /** @description The ID of the package being shipped. Leave blank to apply to all packages. */
                         package_id?: (number | null) | (string | null);
@@ -2039,6 +2057,14 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "account_first_name": "Jo",
+                     *       "account_last_name": "Martin",
+                     *       "account_display_name": "Jo Martin",
+                     *       "account_email": "jo@example.com"
+                     *     }
+                     */
                     "application/json": {
                         /** @description First name */
                         account_first_name: string;
@@ -2193,6 +2219,28 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "billing": {
+                     *         "first_name": "Jo",
+                     *         "last_name": "Martin",
+                     *         "address_1": "1 Rue de Rivoli",
+                     *         "city": "Paris",
+                     *         "postcode": "75001",
+                     *         "country": "FR",
+                     *         "email": "jo@example.com",
+                     *         "phone": "01 23 45 67 89"
+                     *       },
+                     *       "shipping": {
+                     *         "first_name": "Jo",
+                     *         "last_name": "Martin",
+                     *         "address_1": "1 Rue de Rivoli",
+                     *         "city": "Paris",
+                     *         "postcode": "75001",
+                     *         "country": "FR"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description Billing address fields to update. */
                         billing_address: {
@@ -2335,6 +2383,28 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "billing": {
+                     *         "first_name": "Jo",
+                     *         "last_name": "Martin",
+                     *         "address_1": "1 Rue de Rivoli",
+                     *         "city": "Paris",
+                     *         "postcode": "75001",
+                     *         "country": "FR",
+                     *         "email": "jo@example.com",
+                     *         "phone": "01 23 45 67 89"
+                     *       },
+                     *       "shipping": {
+                     *         "first_name": "Jo",
+                     *         "last_name": "Martin",
+                     *         "address_1": "1 Rue de Rivoli",
+                     *         "city": "Paris",
+                     *         "postcode": "75001",
+                     *         "country": "FR"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description Billing address fields to update. */
                         billing_address: {
@@ -2406,6 +2476,18 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "shipping": {
+                     *         "first_name": "Jo",
+                     *         "last_name": "Martin",
+                     *         "address_1": "1 Rue de Rivoli",
+                     *         "city": "Paris",
+                     *         "postcode": "75001",
+                     *         "country": "FR"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description Billing address fields to update. */
                         billing_address: {
@@ -2547,6 +2629,335 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-account/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get saved payment methods
+         * @description The customer's saved payment methods, for every gateway, as a list. Needs the customer signed in (JWT or Basic Auth); signed out it is `401 cocart_rest_authentication_required`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example [
+                         *       {
+                         *         "object": "saved_payment_method",
+                         *         "id": 42,
+                         *         "payment_method": "authorize_net_cim_credit_card",
+                         *         "payment_method_title": "Credit Card",
+                         *         "label": "Visa ending in 4242 (expires 12/30)",
+                         *         "type": "CC",
+                         *         "is_default": true,
+                         *         "expires": "12/2030",
+                         *         "allowed_actions": [
+                         *           "delete"
+                         *         ]
+                         *       },
+                         *       {
+                         *         "object": "saved_payment_method",
+                         *         "id": 43,
+                         *         "payment_method": "authorize_net_cim_credit_card",
+                         *         "payment_method_title": "Credit Card",
+                         *         "label": "Mastercard ending in 4444 (expires 08/29)",
+                         *         "type": "CC",
+                         *         "is_default": false,
+                         *         "expires": "08/2029",
+                         *         "allowed_actions": [
+                         *           "set_default",
+                         *           "delete"
+                         *         ]
+                         *       }
+                         *     ]
+                         */
+                        "application/json": components["schemas"]["SavedPaymentMethods"];
+                    };
+                };
+                /** @description Not signed in: `cocart_rest_authentication_required`. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Add a payment method
+         * @description Saves a payment method to the customer's account without an order, from the same `payment_data` the gateway takes at checkout. Only for gateways with `supports.add_payment_method` in `GET /checkout/payment-methods`. Returns the payment method, with what happened in `result`: `payment_method_added`, `action_required` (e.g. 3D Secure, with what to confirm in `action`), `payment_pending` or `payment_failed` (with the reason in `result.error`; a declined card is not an error). After `action_required`, send the same request again once the customer has confirmed, to finish. Adding another too soon, 20 seconds by default, is `429 cocart_rate_limit_exceeded`, also when the last one failed; finishing after 3D Secure doesn't count. Needs the customer signed in (JWT or Basic Auth); signed out it is `401 cocart_rest_authentication_required`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Payment method (gateway) ID. */
+                        payment_method: string;
+                        /** @description The new payment method, as the data the gateway reads, the same as at checkout (e.g. the card from the gateway's own SDK). */
+                        payment_data?: {
+                            key: string;
+                            value: string | boolean | number;
+                        }[];
+                        /**
+                         * @description Whether to make it the customer's default. The customer's first is always their default. Some gateways make every new one the default; the response says what it is.
+                         * @default false
+                         */
+                        is_default?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedPaymentMethodAdded"];
+                    };
+                };
+                /** @description Bad request: `cocart_add_payment_method_unsupported`, `cocart_invalid_payment_method`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Not signed in: `cocart_rest_authentication_required`. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflict: `cocart_payment_in_progress`. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Too many requests: `cocart_rate_limit_exceeded`. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error: `cocart_payment_lock_unavailable`. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-account/payment-methods/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a saved payment method
+         * @description Deletes one of the customer's saved payment methods. Returns it, with `payment_method_deleted` in `result`. While a subscription has no other payment method to use, `delete` isn't in its `allowed_actions` and the request is `409 cocart_payment_method_cannot_be_deleted`; when there is another, the subscription moves to it and `result.message` says so. Needs the customer signed in (JWT or Basic Auth); signed out it is `401 cocart_rest_authentication_required`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Unique identifier for the saved payment method. */
+                    token_id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "object": "saved_payment_method",
+                         *       "result": {
+                         *         "code": "payment_method_deleted",
+                         *         "message": "Payment method deleted."
+                         *       },
+                         *       "id": 42,
+                         *       "payment_method": "authorize_net_cim_credit_card",
+                         *       "payment_method_title": "Credit Card",
+                         *       "label": "Visa ending in 4242 (expires 12/30)",
+                         *       "type": "CC",
+                         *       "is_default": false,
+                         *       "expires": "12/2030",
+                         *       "allowed_actions": []
+                         *     }
+                         */
+                        "application/json": components["schemas"]["SavedPaymentMethodUpdate"];
+                    };
+                };
+                /** @description Not signed in: `cocart_rest_authentication_required`. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Not found: `cocart_payment_method_not_found`. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflict: `cocart_payment_method_cannot_be_deleted`. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-account/payment-methods/{token_id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the default payment method
+         * @description Makes one of the customer's saved payment methods their default. Returns it, with `default_payment_method_set` in `result`, also when it already was. Needs the customer signed in (JWT or Basic Auth); signed out it is `401 cocart_rest_authentication_required`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Unique identifier for the saved payment method. */
+                    token_id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "object": "saved_payment_method",
+                         *       "result": {
+                         *         "code": "default_payment_method_set",
+                         *         "message": "Visa ending in 4242 (expires 12/30) is now your default payment method."
+                         *       },
+                         *       "id": 42,
+                         *       "payment_method": "authorize_net_cim_credit_card",
+                         *       "payment_method_title": "Credit Card",
+                         *       "label": "Visa ending in 4242 (expires 12/30)",
+                         *       "type": "CC",
+                         *       "is_default": true,
+                         *       "expires": "12/2030",
+                         *       "allowed_actions": [
+                         *         "delete"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["SavedPaymentMethodUpdate"];
+                    };
+                };
+                /** @description Not signed in: `cocart_rest_authentication_required`. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Not found: `cocart_payment_method_not_found`. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4476,6 +4887,11 @@ export interface paths {
             };
             requestBody: {
                 content: {
+                    /**
+                     * @example {
+                     *       "enabled": true
+                     *     }
+                     */
                     "application/json": {
                         /** @description Whether auto-renewal should be enabled. */
                         enabled: boolean;
@@ -4701,6 +5117,12 @@ export interface paths {
             };
             requestBody: {
                 content: {
+                    /**
+                     * @example {
+                     *       "payment_method": "stripe",
+                     *       "token_id": 42
+                     *     }
+                     */
                     "application/json": {
                         /** @description Payment method (gateway) ID. */
                         payment_method: string;
@@ -4793,7 +5215,7 @@ export interface paths {
                          *         }
                          *       ],
                          *       "payment": {
-                         *         "method": "milo_fake_gateway",
+                         *         "method": "milo_stripe",
                          *         "title": "Visa ending in 4242 (expires 12/30)",
                          *         "auto_renew": true
                          *       },
@@ -5586,6 +6008,13 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "email": "jo@example.com",
+                     *       "requested_username": "jo.martin",
+                     *       "requested_password": "a long and unusual passphrase"
+                     *     }
+                     */
                     "application/json": {
                         /** @description Customers email address. */
                         email: string;
@@ -5705,6 +6134,16 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "first_name": "Jo",
+                     *       "last_name": "Martin",
+                     *       "email": "jo@example.com",
+                     *       "email_confirmation": "jo@example.com",
+                     *       "order_number": "1234",
+                     *       "withdrawal_type": "full_order"
+                     *     }
+                     */
                     "application/json": {
                         /** @description First name of the person requesting the withdrawal. */
                         first_name: string;
@@ -5821,6 +6260,27 @@ export interface paths {
             };
             requestBody: {
                 content: {
+                    /**
+                     * @example {
+                     *       "requests": [
+                     *         {
+                     *           "method": "POST",
+                     *           "path": "/cocart/v2/cart/add-item",
+                     *           "body": {
+                     *             "id": "28",
+                     *             "quantity": "2"
+                     *           }
+                     *         },
+                     *         {
+                     *           "method": "POST",
+                     *           "path": "/cocart/v2/cart/apply-coupon",
+                     *           "body": {
+                     *             "code": "summer10"
+                     *           }
+                     *         }
+                     *       ]
+                     *     }
+                     */
                     "application/json": {
                         /**
                          * @default normal
@@ -7171,6 +7631,8 @@ export interface components {
                 };
                 /** @description The underlying plugin's own reason, when there is one. */
                 reason?: string;
+                /** @description How many seconds to wait before trying again, with `cocart_rate_limit_exceeded`. */
+                retry_after?: number;
             } & {
                 [key: string]: unknown;
             };
@@ -7419,6 +7881,8 @@ export interface components {
                         readonly tokenization: boolean;
                         /** @description Whether the customer can save the payment method for next time. Only for a logged-in customer. */
                         readonly save_payment: boolean;
+                        /** @description Whether the customer can save a payment method for it without an order, with `POST /my-account/payment-methods`. Only for a logged-in customer. */
+                        readonly add_payment_method: boolean;
                         /** @description Whether it can refund. */
                         readonly refunds: boolean;
                         /** @description Whether it can pay for subscriptions. */
@@ -8146,6 +8610,8 @@ export interface components {
                         readonly tokenization: boolean;
                         /** @description Whether the customer can save the payment method for next time. Only for a logged-in customer. */
                         readonly save_payment: boolean;
+                        /** @description Whether the customer can save a payment method for it without an order, with `POST /my-account/payment-methods`. Only for a logged-in customer. */
+                        readonly add_payment_method: boolean;
                         /** @description Whether it can refund. */
                         readonly refunds: boolean;
                         /** @description Whether it can pay for subscriptions. */
@@ -8850,6 +9316,118 @@ export interface components {
                 }[];
             }[];
         };
+        /** @description The payment method added, with what happened in `result`. When nothing was saved (`action_required`, `payment_pending` or `payment_failed`), `id`, `label`, `type` and `expires` are null. */
+        SavedPaymentMethodAdded: {
+            /**
+             * @description What this is: always "saved_payment_method".
+             * @enum {string}
+             */
+            readonly object: "saved_payment_method";
+            /** @description What the request did. Only in responses to requests that change something. */
+            readonly result: {
+                /**
+                 * @description Result code to branch on, not translated.
+                 * @enum {string}
+                 */
+                readonly code: "payment_method_added" | "action_required" | "payment_pending" | "payment_failed";
+                /** @description Message for the customer. */
+                readonly message: string;
+                /** @description What the customer must do to finish the payment, e.g. confirm it with 3D Secure. Null when there is nothing to do. */
+                readonly action: {
+                    /** @description Action type, set by the gateway integration, e.g. stripe_confirm_payment or gateway_redirect_required. */
+                    readonly type: string;
+                    /** @description What the action needs, set by the gateway integration, e.g. `redirect` or `client_secret`. */
+                    readonly data: {
+                        [key: string]: unknown;
+                    };
+                } | null;
+                /**
+                 * Format: uri
+                 * @description Where to send the customer once the payment is done, e.g. the order-received page. Null when there is none.
+                 */
+                readonly redirect_url: string | null;
+                /** @description Why the payment failed. Null unless the code is payment_failed. */
+                readonly error: {
+                    /** @description Stable reason, e.g. card_declined or insufficient_funds. */
+                    readonly code: string;
+                    /** @description The gateway's own code. Null when the gateway gave none. */
+                    readonly gateway_code: string | null;
+                    /** @description The gateway's own message. Null when the gateway gave none. */
+                    readonly gateway_message: string | null;
+                } | null;
+            };
+            /** @description Token ID, to send as `token_id`. Null when adding one saved nothing yet. */
+            readonly id: number | null;
+            /** @description ID of the payment method (gateway) it is for, to send as `payment_method`. */
+            readonly payment_method: string;
+            /** @description Title of the payment method (gateway) for display. Null when it has none. */
+            readonly payment_method_title: string | null;
+            /** @description Label for display, e.g. "Visa ending in 4242". Null when adding one saved nothing yet. */
+            readonly label: string | null;
+            /** @description Token type, e.g. CC. Null when adding one saved nothing yet. */
+            readonly type: string | null;
+            /** @description Whether it is the customer's default. */
+            readonly is_default: boolean;
+            /** @description Expiry as MM/YYYY, or null when it has none. */
+            readonly expires: string | null;
+            /** @description What the customer may do with it now: make it their default (`POST /my-account/payment-methods/{token_id}/default`) or delete it (`DELETE /my-account/payment-methods/{token_id}`), which isn't allowed while a subscription needs it. An empty list when there are none. */
+            readonly allowed_actions: ("set_default" | "delete")[];
+        };
+        /** @description A saved payment method, with what the request did in `result`. */
+        SavedPaymentMethodUpdate: {
+            /**
+             * @description What this is: always "saved_payment_method".
+             * @enum {string}
+             */
+            readonly object: "saved_payment_method";
+            /** @description What the request did. Only in responses to requests that change something. */
+            readonly result: {
+                /** @description Result code to branch on, not translated. */
+                readonly code: string;
+                /** @description Message for the customer. */
+                readonly message: string;
+            };
+            /** @description Token ID, to send as `token_id`. */
+            readonly id: number;
+            /** @description ID of the payment method (gateway) it is for, to send as `payment_method`. */
+            readonly payment_method: string;
+            /** @description Title of the payment method (gateway) for display. Null when it has none. */
+            readonly payment_method_title: string | null;
+            /** @description Label for display, e.g. "Visa ending in 4242". */
+            readonly label: string;
+            /** @description Token type, e.g. CC. */
+            readonly type: string;
+            /** @description Whether it is the customer's default. */
+            readonly is_default: boolean;
+            /** @description Expiry as MM/YYYY, or null when it has none. */
+            readonly expires: string | null;
+            /** @description What the customer may do with it now: make it their default (`POST /my-account/payment-methods/{token_id}/default`) or delete it (`DELETE /my-account/payment-methods/{token_id}`), which isn't allowed while a subscription needs it. An empty list when there are none. */
+            readonly allowed_actions: ("set_default" | "delete")[];
+        };
+        /** @description The customer's saved payment methods, for every gateway. Empty when there are none. */
+        SavedPaymentMethods: {
+            /**
+             * @description What this is: always "saved_payment_method".
+             * @enum {string}
+             */
+            readonly object: "saved_payment_method";
+            /** @description Token ID, to send as `token_id`. */
+            readonly id: number;
+            /** @description ID of the payment method (gateway) it is for, to send as `payment_method`. */
+            readonly payment_method: string;
+            /** @description Title of the payment method (gateway) for display. Null when it has none. */
+            readonly payment_method_title: string | null;
+            /** @description Label for display, e.g. "Visa ending in 4242". */
+            readonly label: string;
+            /** @description Token type, e.g. CC. */
+            readonly type: string;
+            /** @description Whether it is the customer's default. */
+            readonly is_default: boolean;
+            /** @description Expiry as MM/YYYY, or null when it has none. */
+            readonly expires: string | null;
+            /** @description What the customer may do with it now: make it their default (`POST /my-account/payment-methods/{token_id}/default`) or delete it (`DELETE /my-account/payment-methods/{token_id}`), which isn't allowed while a subscription needs it. An empty list when there are none. */
+            readonly allowed_actions: ("set_default" | "delete")[];
+        }[];
         /** @description A subscription, like a receipt, the same for WooCommerce Subscriptions and Milo Subscriptions. */
         Subscription: {
             /**

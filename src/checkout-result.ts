@@ -9,6 +9,7 @@ import type { Response } from './response.js';
  * - `payment_pending`: the gateway hasn't confirmed the payment yet.
  * - `payment_failed`: the gateway declined the payment. See `error`.
  * - `payment_method_changed`: a subscription's payment method changed.
+ * - `payment_method_added`: a payment method was saved to the customer's account.
  */
 export type PaymentResultCode =
   | 'order_placed'
@@ -16,6 +17,7 @@ export type PaymentResultCode =
   | 'payment_pending'
   | 'payment_failed'
   | 'payment_method_changed'
+  | 'payment_method_added'
   | (string & {});
 
 /** `payment_data` as the API takes it: a list of `{key, value}` pairs. */
@@ -58,15 +60,16 @@ const integer = (value: unknown): number | undefined => {
 
 /**
  * The outcome of a call that takes payment: placing an order, paying for an unpaid order,
- * returning from an off-site step, or changing a subscription's payment method (CoCart Plus 2.0).
+ * returning from an off-site step, changing a subscription's payment method, or saving a payment
+ * method to the customer's account (CoCart Plus 2.0).
  *
  * Read it from the response's `result`. A declined card is a result (`isFailed`), not an
  * exception: exceptions are kept for requests the store refuses before it tries to take payment.
  */
 export class CheckoutResult {
-  /** `result.code`: `order_placed`, `action_required`, `payment_pending`, `payment_failed`, or `payment_method_changed` for a subscription. */
+  /** `result.code`: `order_placed`, `action_required`, `payment_pending`, `payment_failed`, `payment_method_changed` for a subscription, or `payment_method_added` for a saved payment method. */
   readonly code: PaymentResultCode;
-  /** The document returned: `order`, or `subscription` after a subscription's payment method change. */
+  /** The document returned: `order`, `subscription` after a subscription's payment method change, or `saved_payment_method` after adding one. */
   readonly object?: string;
   /** The order's ID, when the document is an order. */
   readonly orderId?: number;
@@ -78,6 +81,8 @@ export class CheckoutResult {
   readonly orderStatus?: string;
   /** The subscription's ID, when the document is a subscription. */
   readonly subscriptionId?: number;
+  /** The saved payment method's ID, when the document is one. Not set until it is saved. */
+  readonly paymentMethodId?: number;
   /**
    * Where to send the customer: the off-site step when `needsRedirect`, otherwise the page to show
    * once the payment is done (the order-received page, or the gateway's own). Only ever an
@@ -102,7 +107,7 @@ export class CheckoutResult {
   readonly actionType?: string;
   /** What the action needs, e.g. `client_secret` or `redirect`. */
   readonly actionData?: Record<string, unknown>;
-  /** The raw response: the order, or the subscription. */
+  /** The raw response: the order, the subscription, or the saved payment method. */
   readonly response: Response;
 
   private constructor(fields: Omit<CheckoutResult, 'isComplete' | 'isAwaitingPayment' | 'needsConfirmation' | 'needsRedirect' | 'isPending' | 'isFailed'>) {
@@ -111,9 +116,9 @@ export class CheckoutResult {
     this.response = fields.response;
   }
 
-  /** Paid, nothing to pay, or held for review or offline payment: the order is placed (or the subscription's payment method changed). */
+  /** Paid, nothing to pay, or held for review or offline payment: the order is placed (or the subscription's payment method changed, or the payment method was saved). */
   get isComplete(): boolean {
-    return (this.code === 'order_placed' || this.code === 'payment_method_changed') && this.actionType === undefined;
+    return ['order_placed', 'payment_method_changed', 'payment_method_added'].includes(this.code) && this.actionType === undefined;
   }
 
   /**
@@ -156,7 +161,7 @@ export class CheckoutResult {
     const actionData = isObject(action?.data) ? action.data : undefined;
     const error = isObject(result.error) ? result.error : undefined;
     const object = text(data.object);
-    const isOrder = object !== 'subscription';
+    const isOrder = object !== 'subscription' && object !== 'saved_payment_method';
     const code = text(result.code) ?? 'payment_failed';
     const status = isObject(data.status) ? data.status : undefined;
     const number = text(data.number) ?? (integer(data.number) !== undefined ? String(data.number) : undefined);
@@ -169,7 +174,8 @@ export class CheckoutResult {
       orderKey: isOrder ? text(data.key) : undefined,
       orderNumber: isOrder ? number : undefined,
       orderStatus: isOrder ? text(status?.code) : undefined,
-      subscriptionId: isOrder ? undefined : integer(data.id),
+      subscriptionId: object === 'subscription' ? integer(data.id) : undefined,
+      paymentMethodId: object === 'saved_payment_method' ? integer(data.id) : undefined,
       redirectUrl: code === 'action_required' ? offSite ?? webUrl(result.redirect_url) : webUrl(result.redirect_url) ?? offSite,
       clientSecret: text(actionData?.client_secret),
       intentType: text(actionData?.intent_type),

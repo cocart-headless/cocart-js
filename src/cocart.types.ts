@@ -513,6 +513,15 @@ export type SubscriptionUpdate = CoCartPlusSchemas['SubscriptionUpdate'];
 /** A subscription after its payment method changed, with what the change did in `result`. */
 export type SubscriptionPaymentMethodChange = CoCartPlusSchemas['SubscriptionPaymentMethodChange'];
 
+/** `GET /my-account/payment-methods`: the customer's saved payment methods, as a list. */
+export type SavedPaymentMethods = CoCartPlusSchemas['SavedPaymentMethods'];
+
+/** A saved payment method after a change, with `result` (delete, set as default). */
+export type SavedPaymentMethodUpdate = CoCartPlusSchemas['SavedPaymentMethodUpdate'];
+
+/** `result.response` after adding a payment method: it, with what happened in `result`. Its `id` is `null` until it is saved. */
+export type SavedPaymentMethodAdded = CoCartPlusSchemas['SavedPaymentMethodAdded'];
+
 /** `GET /my-account/downloads` and `GET /my-account/orders/{id}/downloads`: the files, as a list. */
 export type Downloads = CoCartPlusSchemas['Downloads'];
 
@@ -583,6 +592,19 @@ export interface AccountSubscriptionPaymentMethodInput {
   token_id?: number;
   /** A new card, as the keys the gateway reads, e.g. `{ 'wc-stripe-payment-method': 'pm_…' }`. Sent as `{key, value}` pairs. */
   payment_data?: import('./checkout-result.js').PaymentDataInput;
+}
+
+/** One saved payment method in `SavedPaymentMethods`. */
+export type AccountPaymentMethod = SavedPaymentMethods[number];
+
+/** `POST /my-account/payment-methods` (CoCart Plus). */
+export interface AccountAddPaymentMethodInput {
+  /** Gateway ID, e.g. `stripe`. */
+  payment_method: string;
+  /** The new card, as the keys the gateway reads, e.g. `{ 'wc-stripe-payment-method': 'pm_…' }`. Sent as `{key, value}` pairs. */
+  payment_data?: import('./checkout-result.js').PaymentDataInput;
+  /** Make it the customer's default. Their first always is, and some gateways make every new one the default: `is_default` in the response says. */
+  is_default?: boolean;
 }
 
 /** `result.response` after a subscription's payment method changed (CoCart Plus): the subscription, with `result`. */

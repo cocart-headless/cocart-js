@@ -18,7 +18,7 @@ const data = state.toObject();
 
 Call it for the page the customer reviews before paying. CoCart Plus remembers the total it showed, and refuses the order with `409 cocart_checkout_total_mismatch` if the total has changed by the time the order is placed (see [When the total changed](#when-the-total-changed)). So don't call `getCheckout()` again right before placing the order: that would record a total the customer never looked at.
 
-`getCheckout()` takes optional `currency` (prices in another currency, on a multi-currency store), `formatted` (amounts ready to display, `"$18.00"`, instead of minor units, `"1800"`) and `thumb` (`false` leaves each item's `featured_image` empty):
+`getCheckout()` takes optional `currency` (the store's own, or another one a plugin on the store adds; any other is `400 cocart_invalid_currency`), `formatted` (amounts ready to display, `"$18.00"`, instead of minor units, `"1800"`) and `thumb` (`false` leaves each item's `featured_image` empty):
 
 ```ts
 const state = await client.checkout.getCheckout({ formatted: true, thumb: false });
@@ -45,12 +45,12 @@ const paymentMethods = methodsResponse.toObject();
 for (const method of paymentMethods) {
   method.id;           // 'stripe'
   method.title;        // 'Credit card'
-  method.supports;     // { tokenization: true, save_payment: true, refunds: true, subscriptions: true }
+  method.supports;     // { tokenization: true, save_payment: true, add_payment_method: true, refunds: true, subscriptions: true }
   method.saved_tokens; // the logged-in customer's saved cards for this method
 }
 ```
 
-The response is the list itself, in the order the store sorts them. `supports` is a set of flags, and `restricted_to_shipping_methods` lists the shipping methods a method is limited to (e.g. Cash on delivery with `local_pickup`).
+The response is the list itself, in the order the store sorts them. `supports` is a set of flags (`add_payment_method`: a signed-in customer can save one [without an order](../../../docs/account.md#adding-a-payment-method)), and `restricted_to_shipping_methods` lists the shipping methods a method is limited to (e.g. Cash on delivery with `local_pickup`).
 
 ## Saved cards
 
@@ -71,7 +71,9 @@ for (const card of cards) {
 }
 ```
 
-Pay with one by sending its `id` as `wc-{gatewayId}-payment-token` in `payment_data` (below). A guest has none.
+Pay with one by sending its `id` as `wc-{gatewayId}-payment-token` in `payment_data` (below). A guest has none, and the order and the card must both be the signed-in customer's: otherwise the payment fails (`isFailed`), also when paying an unpaid order with its `orderKey`.
+
+To list, add or delete them, or choose the default, outside checkout, see [Saved Payment Methods](../../../docs/account.md#saved-payment-methods).
 
 ## Update checkout data
 
@@ -155,6 +157,7 @@ if (result.isComplete) {
 | Charge a new WooPayments card | `wcpay-payment-method` | The PaymentMethod ID |
 | Charge a saved card | `wc-{gateway}-payment-token` | The saved card's `id` |
 | Save the new card for later | `wc-{gateway}-new-payment-method` | `true` |
+| Charge a new card with WooCommerce Authorize.Net (CIM) | `wc-authorize-net-cim-credit-card-payment-nonce`, `-payment-descriptor`, `-last-four`, `-card-type`, `-expiry` | The payment nonce and descriptor from Authorize.Net's Accept SDK (not a WordPress nonce; it works once, for 15 minutes), and the card's last four digits, type (`visa`) and expiry (`12/30`); see [Authorize.Net](gateways.md#authorizenet) |
 
 Offline gateways (`bacs`, `cheque`, `cod`) need no `payment_data`, and a free order needs neither `payment_method` nor `payment_data`. Calling `placeOrder()` again for the same cart lands on the same order.
 
@@ -164,7 +167,7 @@ A declined card is a failed result (`200`, `payment_failed`), not an exception. 
 
 ## Reading the result
 
-`CheckoutResult` is the same for `placeOrder()`, `submit()` (as `result`), `payForOrder()`, `confirmReturn()` and `account().updateSubscriptionPaymentMethod()`. Each of these returns the order (or, for a subscription's payment method change, the subscription) with what the payment did in `result`:
+`CheckoutResult` is the same for `placeOrder()`, `submit()` (as `result`), `payForOrder()`, `confirmReturn()`, `account().updateSubscriptionPaymentMethod()` and `account().addPaymentMethod()`. Each of these returns the order (or the subscription, or the saved payment method) with what the payment did in `result`:
 
 ```json
 {
@@ -192,21 +195,23 @@ A declined card is a failed result (`200`, `payment_failed`), not an exception. 
 | `payment_pending` | The gateway hasn't confirmed the payment yet (usually from `confirmReturn()`) |
 | `payment_failed` | Declined, errored, or cancelled at the provider. The cart and draft order are kept, and the order can be paid again |
 | `payment_method_changed` | A subscription's payment method changed (instead of `order_placed`) |
+| `payment_method_added` | A payment method was saved to the customer's account (instead of `order_placed`) |
 
 `CheckoutResult` reads it for you:
 
 | Member | Meaning |
 |---|---|
 | `code` | `result.code`, as sent (`PaymentResultCode`; open-ended, so a value a store or gateway adds still comes through). A response with no `result.code` reads as `payment_failed`, never as complete |
-| `isComplete` | `order_placed` or `payment_method_changed`, with no `action`: show the thank-you page |
+| `isComplete` | `order_placed`, `payment_method_changed` or `payment_method_added`, with no `action`: show the thank-you page |
 | `isAwaitingPayment` | `order_placed` **with** an `action`: the order is placed but the customer still pays, outside the checkout. With a `clientSecret`, in the page (Cash App Pay, WeChat Pay, Boleto, OXXO or Multibanco vouchers); otherwise `actionType` says what to show (BLIK approval, a Multibanco voucher, bank transfer instructions, a Pix QR code). The gateway's webhook marks the order paid: don't place it again |
 | `needsConfirmation` | `action_required` with a `clientSecret`: confirm it in the page (3D Secure), then make the same call again |
 | `needsRedirect` | `action_required` with an off-site `redirectUrl` and no `clientSecret`: send the customer there, then call `confirmReturn()` when they come back |
 | `isPending` | `payment_pending`: the gateway hasn't confirmed yet. Confirm again shortly, or check the order |
 | `isFailed` | `payment_failed`: show `message`. The order can be paid again with `payForOrder()` |
-| `object` | `order`, or `subscription` after a subscription's payment method change |
+| `object` | `order`, `subscription` after a subscription's payment method change, or `saved_payment_method` after adding one |
 | `orderId`, `orderKey`, `orderNumber`, `orderStatus` | The order's `id`, `key`, `number` and `status.code`, when `object` is `order` |
 | `subscriptionId` | The subscription's `id`, when `object` is `subscription` |
+| `paymentMethodId` | The saved payment method's `id`, when `object` is `saved_payment_method`. Not set until it is saved |
 | `redirectUrl` | With `action_required`, the off-site step; otherwise `result.redirect_url`, the order-received page (or the gateway's own). Only ever an `https` or `http` address: anything else in the response (a `javascript:` URL, another app's link) is left out |
 | `clientSecret`, `intentType` | For `needsConfirmation` (`payment_intent` or `setup_intent`) and `isAwaitingPayment` |
 | `paymentMethodType` | For `isAwaitingPayment` with a `clientSecret`: `cashapp`, `wechat_pay`, `boleto`, `oxxo` or `multibanco` |
@@ -304,7 +309,7 @@ try {
 }
 ```
 
-`getCheckoutStatus()` returns `{ checkoutId, code, message, orderId, orderKey, orderNumber, orderStatus }`. The order fields are `null` unless the code is `order_placed` or `payment_required`; `orderStatus` is the order's `status.code`. Ask from the same cart, or as the same customer: anyone else gets `403 cocart_checkout_not_yours`, and an ID no checkout from this cart was sent with is `404 cocart_checkout_not_found`. Only orders placed in the last day are found.
+`getCheckoutStatus()` returns `{ checkoutId, code, message, orderId, orderKey, orderNumber, orderStatus }`. The order fields are `null` unless the code is `order_placed` or `payment_required`; `orderStatus` is the order's `status.code`. Ask from the same cart, or as the same customer: anyone else gets `404 cocart_checkout_not_found`, the same as for an ID no checkout was sent with. Only orders placed in the last day are found.
 
 `CheckoutOutcomeUnknownError` is a `CoCartError` with the original error's codes (`request_timeout`, `network_error`, the proxy's 502 or 504, or `cocart_payment_in_progress`), so code that already catches `CoCartError` keeps working.
 

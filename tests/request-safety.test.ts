@@ -55,7 +55,7 @@ describe('request safety and coupon parameters', () => {
 
   it('error messages name the route but never include the query string (cart key, API credentials)', async () => {
     globalThis.fetch = mockFetch(400, {
-      code: 'cocart_coupon_invalid',
+      code: 'cocart_invalid_coupon',
       message: 'Coupon is not valid.',
       data: { status: 400 },
     });
@@ -70,7 +70,7 @@ describe('request safety and coupon parameters', () => {
 
     expect(err).toBeInstanceOf(CoCartError);
     const message = (err as CoCartError).message;
-    expect(message).toBe('POST /cocart/v2/cart/apply-coupon: Coupon is not valid. [cocart_coupon_invalid]');
+    expect(message).toBe('POST /cocart/v2/cart/apply-coupon: Coupon is not valid. [cocart_invalid_coupon]');
     expect(message).not.toContain('t_secret_cart_key');
     expect(message).not.toContain('cs_live_secret');
     expect(message).not.toContain('store.com');

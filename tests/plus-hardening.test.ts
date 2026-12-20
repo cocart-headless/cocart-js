@@ -24,7 +24,7 @@ describe('client hardening for CoCart Plus 2.0', () => {
 
   it('waits as long as RateLimit-Retry-After says before retrying a 429', async () => {
     globalThis.fetch = vi.fn()
-      .mockResolvedValueOnce(reply(429, { code: 'cocart_rate_limited', message: 'Slow down' }, { 'RateLimit-Retry-After': '7' }))
+      .mockResolvedValueOnce(reply(429, { code: 'cocart_rate_limit_exceeded', message: 'Slow down' }, { 'RateLimit-Retry-After': '7' }))
       .mockResolvedValueOnce(reply(200, { items: [] }));
     const client = new CoCart('https://store.com', { maxRetries: 1 });
     const delays: number[] = [];

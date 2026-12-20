@@ -527,7 +527,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Currency code for the order (e.g., USD, EUR, GBP). If not provided, the store default currency will be used. */
+                    /** @description Currency code for the order, in any case. Only the store's currency is accepted, unless a plugin adds others with the `cocart_available_currencies` filter; any other is `400 cocart_invalid_currency`. The store's currency is used when not sent. */
                     currency?: string;
                     /** @description True if you want to return the price values formatted. */
                     formatted?: boolean;
@@ -733,6 +733,30 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "billing_address": {
+                     *         "first_name": "Jo",
+                     *         "last_name": "Martin",
+                     *         "address_1": "1 Rue de Rivoli",
+                     *         "city": "Paris",
+                     *         "postcode": "75001",
+                     *         "country": "FR",
+                     *         "email": "jo@example.com",
+                     *         "phone": "01 23 45 67 89"
+                     *       },
+                     *       "shipping_address": {
+                     *         "first_name": "Jo",
+                     *         "last_name": "Martin",
+                     *         "address_1": "1 Rue de Rivoli",
+                     *         "city": "Paris",
+                     *         "postcode": "75001",
+                     *         "country": "FR"
+                     *       },
+                     *       "shipping_method": "flat_rate:1",
+                     *       "payment_method": "stripe"
+                     *     }
+                     */
                     "application/json": {
                         /** @description Billing address data. */
                         billing_address: {
@@ -751,7 +775,7 @@ export interface paths {
                         payment_method: string;
                         /** @description Shipping method ID. */
                         shipping_method: string;
-                        /** @description Currency code for the order (e.g., USD, EUR, GBP). If not provided, the store default currency will be used. */
+                        /** @description Currency code for the order, in any case. Only the store's currency is accepted, unless a plugin adds others with the `cocart_available_currencies` filter; any other is `400 cocart_invalid_currency`. The store's currency is used when not sent. */
                         currency: string;
                         /** @description Coupon code to apply to the cart, or to remove with `coupon_action`. */
                         coupon_code: string;
@@ -997,9 +1021,9 @@ export interface paths {
                         payment_method: string;
                         /** @description Shipping method ID. */
                         shipping_method: string;
-                        /** @description Currency code for the order (e.g., USD, EUR, GBP). If not provided, the store default currency will be used. */
+                        /** @description Currency code for the order, in any case. Only the store's currency is accepted, unless a plugin adds others with the `cocart_available_currencies` filter; any other is `400 cocart_invalid_currency`. The store's currency is used when not sent. */
                         currency: string;
-                        /** @description Data to pass through to the payment method. */
+                        /** @description The payment, as the data the gateway reads: the card from the gateway's own SDK, or a saved card under `wc-{payment_method}-payment-token`. The keys differ for each gateway: see the examples. Not needed for gateways that take the payment off-site or offline. */
                         payment_data: {
                             key: string;
                             value: string | boolean | number;
@@ -1148,23 +1172,24 @@ export interface paths {
                          *         }
                          *       ],
                          *       "payment": {
-                         *         "method": "cocart_plus_fake_gateway",
-                         *         "title": "",
+                         *         "method": "stripe",
+                         *         "title": "Credit / Debit Card",
                          *         "needs_payment": true,
                          *         "date_paid": null,
                          *         "available_methods": [
                          *           {
-                         *             "id": "cocart_plus_fake_gateway",
-                         *             "title": "",
+                         *             "id": "stripe",
+                         *             "title": "Credit / Debit Card",
                          *             "description": "",
                          *             "order_button_text": null,
-                         *             "has_fields": false,
+                         *             "has_fields": true,
                          *             "test_mode": false,
                          *             "supports": {
-                         *               "tokenization": false,
-                         *               "save_payment": false,
-                         *               "refunds": false,
-                         *               "subscriptions": false
+                         *               "tokenization": true,
+                         *               "save_payment": true,
+                         *               "add_payment_method": true,
+                         *               "refunds": true,
+                         *               "subscriptions": true
                          *             },
                          *             "restricted_to_shipping_methods": [],
                          *             "saved_tokens": []
@@ -1228,7 +1253,7 @@ export interface paths {
                         "application/json": components["schemas"]["OrderPayment"];
                     };
                 };
-                /** @description Bad request: `cocart_account_creation_failed`, `cocart_coupon_email_restricted`, `cocart_coupon_usage_limit`, `cocart_customer_error`, `cocart_field_required`, `cocart_insufficient_stock`, `cocart_invalid_address_fields`, `cocart_invalid_coupon`, `cocart_invalid_currency`, `cocart_invalid_email`, `cocart_invalid_payment_method`, `cocart_invalid_phone_number`, `cocart_invalid_shipping_method`, `cocart_no_shipping_method`, `cocart_payment_method_disabled`, `cocart_payment_method_no_subscription_support`, `cocart_payment_method_not_available`, `cocart_payment_method_required`, `cocart_product_not_exists`, `cocart_product_not_purchasable`, `cocart_product_out_of_stock`. */
+                /** @description Bad request: `cocart_account_creation_failed`, `cocart_coupon_email_restricted`, `cocart_coupon_usage_limit`, `cocart_customer_error`, `cocart_field_required`, `cocart_gift_recipient_removed`, `cocart_insufficient_stock`, `cocart_invalid_address_fields`, `cocart_invalid_coupon`, `cocart_invalid_currency`, `cocart_invalid_email`, `cocart_invalid_payment_method`, `cocart_invalid_phone_number`, `cocart_invalid_shipping_method`, `cocart_no_shipping_method`, `cocart_payment_method_disabled`, `cocart_payment_method_no_subscription_support`, `cocart_payment_method_not_available`, `cocart_payment_method_required`, `cocart_product_not_exists`, `cocart_product_not_purchasable`, `cocart_product_out_of_stock`. */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -1282,6 +1307,12 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "coupon_code": "summer10",
+                     *       "coupon_action": "apply"
+                     *     }
+                     */
                     "application/json": {
                         /** @description Billing address data. */
                         billing_address: {
@@ -1300,7 +1331,7 @@ export interface paths {
                         payment_method: string;
                         /** @description Shipping method ID. */
                         shipping_method: string;
-                        /** @description Currency code for the order (e.g., USD, EUR, GBP). If not provided, the store default currency will be used. */
+                        /** @description Currency code for the order, in any case. Only the store's currency is accepted, unless a plugin adds others with the `cocart_available_currencies` filter; any other is `400 cocart_invalid_currency`. The store's currency is used when not sent. */
                         currency: string;
                         /** @description Coupon code to apply to the cart, or to remove with `coupon_action`. */
                         coupon_code: string;
@@ -1512,6 +1543,7 @@ export interface paths {
                          *         "supports": {
                          *           "tokenization": false,
                          *           "save_payment": false,
+                         *           "add_payment_method": false,
                          *           "refunds": false,
                          *           "subscriptions": false
                          *         },
@@ -1528,6 +1560,7 @@ export interface paths {
                          *         "supports": {
                          *           "tokenization": false,
                          *           "save_payment": false,
+                         *           "add_payment_method": false,
                          *           "refunds": false,
                          *           "subscriptions": false
                          *         },
@@ -1537,17 +1570,18 @@ export interface paths {
                          *         "saved_tokens": []
                          *       },
                          *       {
-                         *         "id": "cocart_plus_fake_gateway",
-                         *         "title": "",
+                         *         "id": "stripe",
+                         *         "title": "Credit / Debit Card",
                          *         "description": "",
                          *         "order_button_text": null,
-                         *         "has_fields": false,
+                         *         "has_fields": true,
                          *         "test_mode": false,
                          *         "supports": {
                          *           "tokenization": true,
                          *           "save_payment": true,
-                         *           "refunds": false,
-                         *           "subscriptions": false
+                         *           "add_payment_method": true,
+                         *           "refunds": true,
+                         *           "subscriptions": true
                          *         },
                          *         "restricted_to_shipping_methods": [],
                          *         "saved_tokens": []
@@ -1819,7 +1853,7 @@ export interface paths {
                         order_key: string;
                         /** @description Payment method ID. */
                         payment_method: string;
-                        /** @description Data to pass through to the payment method. */
+                        /** @description The payment, as the data the gateway reads: the card from the gateway's own SDK, or a saved card under `wc-{payment_method}-payment-token`. The keys differ for each gateway: see the examples. Not needed for gateways that take the payment off-site or offline. */
                         payment_data?: {
                             key: string;
                             value: string | boolean | number;
@@ -1914,23 +1948,24 @@ export interface paths {
                          *         }
                          *       ],
                          *       "payment": {
-                         *         "method": "cocart_plus_fake_gateway",
-                         *         "title": "",
+                         *         "method": "stripe",
+                         *         "title": "Credit / Debit Card",
                          *         "needs_payment": true,
                          *         "date_paid": null,
                          *         "available_methods": [
                          *           {
-                         *             "id": "cocart_plus_fake_gateway",
-                         *             "title": "",
+                         *             "id": "stripe",
+                         *             "title": "Credit / Debit Card",
                          *             "description": "",
                          *             "order_button_text": null,
-                         *             "has_fields": false,
+                         *             "has_fields": true,
                          *             "test_mode": false,
                          *             "supports": {
-                         *               "tokenization": false,
+                         *               "tokenization": true,
                          *               "save_payment": false,
-                         *               "refunds": false,
-                         *               "subscriptions": false
+                         *               "add_payment_method": false,
+                         *               "refunds": true,
+                         *               "subscriptions": true
                          *             },
                          *             "restricted_to_shipping_methods": [],
                          *             "saved_tokens": []
@@ -2051,6 +2086,16 @@ export interface paths {
             };
             requestBody: {
                 content: {
+                    /**
+                     * @example {
+                     *       "order_key": "wc_order_AbCdEfGhIjKlM",
+                     *       "return_params": {
+                     *         "payment_intent": "pi_...",
+                     *         "payment_intent_client_secret": "pi_..._secret_...",
+                     *         "redirect_status": "succeeded"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description Order key for verification. */
                         order_key: string;
@@ -2143,23 +2188,24 @@ export interface paths {
                          *         }
                          *       ],
                          *       "payment": {
-                         *         "method": "cocart_plus_fake_gateway",
-                         *         "title": "",
+                         *         "method": "stripe",
+                         *         "title": "Credit / Debit Card",
                          *         "needs_payment": true,
                          *         "date_paid": null,
                          *         "available_methods": [
                          *           {
-                         *             "id": "cocart_plus_fake_gateway",
-                         *             "title": "",
+                         *             "id": "stripe",
+                         *             "title": "Credit / Debit Card",
                          *             "description": "",
                          *             "order_button_text": null,
-                         *             "has_fields": false,
+                         *             "has_fields": true,
                          *             "test_mode": false,
                          *             "supports": {
-                         *               "tokenization": false,
+                         *               "tokenization": true,
                          *               "save_payment": false,
-                         *               "refunds": false,
-                         *               "subscriptions": false
+                         *               "add_payment_method": false,
+                         *               "refunds": true,
+                         *               "subscriptions": true
                          *             },
                          *             "restricted_to_shipping_methods": [],
                          *             "saved_tokens": []
@@ -3530,6 +3576,8 @@ export interface components {
                         readonly tokenization: boolean;
                         /** @description Whether the customer can save the payment method for next time. Only for a logged-in customer. */
                         readonly save_payment: boolean;
+                        /** @description Whether the customer can save a payment method for it without an order, with `POST /my-account/payment-methods`. Only for a logged-in customer. */
+                        readonly add_payment_method: boolean;
                         /** @description Whether it can refund. */
                         readonly refunds: boolean;
                         /** @description Whether it can pay for subscriptions. */
@@ -4088,6 +4136,8 @@ export interface components {
                         readonly tokenization: boolean;
                         /** @description Whether the customer can save the payment method for next time. Only for a logged-in customer. */
                         readonly save_payment: boolean;
+                        /** @description Whether the customer can save a payment method for it without an order, with `POST /my-account/payment-methods`. Only for a logged-in customer. */
+                        readonly add_payment_method: boolean;
                         /** @description Whether it can refund. */
                         readonly refunds: boolean;
                         /** @description Whether it can pay for subscriptions. */
@@ -4453,6 +4503,8 @@ export interface components {
                 readonly tokenization: boolean;
                 /** @description Whether the customer can save the payment method for next time. Only for a logged-in customer. */
                 readonly save_payment: boolean;
+                /** @description Whether the customer can save a payment method for it without an order, with `POST /my-account/payment-methods`. Only for a logged-in customer. */
+                readonly add_payment_method: boolean;
                 /** @description Whether it can refund. */
                 readonly refunds: boolean;
                 /** @description Whether it can pay for subscriptions. */

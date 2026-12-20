@@ -203,6 +203,25 @@ describe('Account endpoint', () => {
     ]);
   });
 
+  it('payment method methods map to the my-account/payment-methods routes', async () => {
+    const client = new CoCart('https://store.com', { username: 'user', password: 'pass' });
+    const requestRaw = vi.spyOn(client, 'requestRaw').mockResolvedValue({ toObject: () => ({}) } as never);
+    const a = client.account();
+
+    await a.getPaymentMethods();
+    await a.addPaymentMethod({ payment_method: 'stripe', payment_data: { 'wc-stripe-payment-method': 'pm_card_visa' }, is_default: true });
+    await a.deletePaymentMethod(42);
+    await a.setDefaultPaymentMethod(42);
+
+    const base = 'cocart/v2/my-account/payment-methods';
+    expect(requestRaw.mock.calls).toEqual([
+      ['GET', base],
+      ['POST', base, undefined, { payment_method: 'stripe', payment_data: [{ key: 'wc-stripe-payment-method', value: 'pm_card_visa' }], is_default: true }],
+      ['DELETE', `${base}/42`],
+      ['POST', `${base}/42/default`, undefined, null],
+    ]);
+  });
+
   it('requestOrderWithdrawal posts to order-withdrawal', async () => {
     const client = new CoCart('https://store.com');
     const requestRaw = vi.spyOn(client, 'requestRaw').mockResolvedValueOnce({ toObject: () => ({}) } as never);
