@@ -73,10 +73,14 @@ export interface CartItemSubscriptionSchemeOption extends SubscriptionSchemeOpti
 }
 
 /**
- * One recurring cart in `recurring_totals`, keyed by the subscription's item key. Its amounts follow the cart's
+ * One billing schedule in the cart's `recurring_totals`. Its amounts follow the cart's
  * `formatted` option: minor units by default, display strings with `formatted=true`.
  */
 export interface RecurringTotal {
+  /** The billing schedule: WooCommerce Subscriptions' recurring cart key, or Milo Subscriptions' interval and period, e.g. `1_month`. */
+  key: string;
+  /** Key of the first cart item on this schedule. */
+  item_key: string;
   /** WooCommerce Subscriptions and All Products for Subscriptions; not Milo Subscriptions. */
   coupons?: CartCoupon[];
   shipping?: CartShipping;
@@ -314,8 +318,8 @@ export interface WarrantyProductData {
 
 /** `extensions` on the cart. */
 export interface CartExtensions {
-  /** Subscriptions: one entry per recurring cart, keyed by the subscription's item key. */
-  recurring_totals?: Record<string, RecurringTotal>;
+  /** Subscriptions: one entry for each billing schedule in the cart. */
+  recurring_totals?: RecurringTotal[];
   points_and_rewards?: PointsCartData;
 }
 

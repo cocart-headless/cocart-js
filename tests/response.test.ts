@@ -215,7 +215,7 @@ describe('Response', () => {
     });
 
     it('getExtensions() returns the cart extensions, {} for [] or none', () => {
-      const recurring = { abc: { totals: { period: '/ month', subtotal: '1000', total: '1000', first_renewal: { date: '', formatted_date: '', labelled: '' } } } };
+      const recurring = [{ key: '1_month', item_key: 'abc', totals: { period: '/ month', subtotal: '1000', total: '1000', first_renewal: { date: '', formatted_date: '', labelled: '' } } }];
       expect(makeResponse(200, JSON.stringify({ extensions: { recurring_totals: recurring } })).getExtensions().recurring_totals).toEqual(recurring);
       expect(makeResponse(200, JSON.stringify({ extensions: [] })).getExtensions()).toEqual({});
       expect(makeResponse(200, JSON.stringify({ items: [] })).getExtensions()).toEqual({});

@@ -37,8 +37,8 @@ for (const item of response.getItems()) {
   }
 }
 
-// One entry per recurring cart, keyed by the subscription's item key.
-const recurring = response.getExtensions().recurring_totals ?? {};
+// One entry per billing schedule in the cart.
+const recurring = response.getExtensions().recurring_totals ?? [];
 ```
 
 Every key is optional, since a plugin's data is only there when the plugin is active and it applies.

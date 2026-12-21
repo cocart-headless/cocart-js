@@ -19,7 +19,7 @@ declare const product: Product;
 // Built in: CoCart Plus integrations.
 const payNow: string | undefined = item.extensions.subscription_data?.pay_now;
 const bundled: number | undefined = item.extensions.bundle_data?.child_items[0]?.quantity.value;
-const recurring: string | undefined = cart.extensions.recurring_totals?.['abc']?.totals.total;
+const recurring: string | undefined = cart.extensions.recurring_totals?.[0]?.totals.total;
 const vendor: string | undefined = product.extensions.vendor?.store_name;
 const schemes: string | undefined = product.extensions.subscription_schemes?.[0]?.value;
 const selected: boolean | undefined = item.extensions.subscription_schemes?.[0]?.selected;
@@ -45,8 +45,8 @@ for (const cartItem of response.getItems()) {
     void line;
   }
 }
-const recurringTotals = response.getExtensions().recurring_totals ?? {};
-const firstRecurringTotal: string | undefined = Object.values(recurringTotals)[0]?.totals.total;
+const recurringTotals = response.getExtensions().recurring_totals ?? [];
+const firstRecurringTotal: string | undefined = recurringTotals[0]?.totals.total;
 void firstRecurringTotal;
 
 void payNow;
